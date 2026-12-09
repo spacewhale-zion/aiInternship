@@ -1,0 +1,7 @@
+[
+  {"question":"How many books can a member borrow at once?", "answer":"Members can borrow up to six standard books.", "match":"\\b(six|6)\\b", "sections":["Membership and borrowing"]},
+  {"question":"What time does the library close on Saturdays?", "answer":"It closes at 2:00 p.m.", "match":"\\b2(?::00)?\\s*p\\.?m\\.?", "sections":["Opening hours"]},
+  {"question":"How long can a member reserve a study room each day?", "answer":"Up to two hours per day.", "match":"\\b(two|2)\\s+hours?\\b", "sections":["Study rooms"]},
+  {"question":"When does registration open for the beginner coding workshop?", "answer":"Seven days before the workshop.", "match":"\\b(seven|7)\\s+days?\\b", "sections":["Events and classes"]},
+  {"question":"How much does it cost to print a color page?", "answer":"The handbook does not say.", "sections":[]}
+]

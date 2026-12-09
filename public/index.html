@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Ask your document a question and inspect the cited evidence.">
+  <title>Sourcebench · Mini RAG</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead"><div class="frame brand"><span class="mark" aria-hidden="true">▤</span> Sourcebench <span class="descriptor">Mini RAG</span></div></header>
+  <main class="frame">
+    <div class="intro">
+      <h1>Ask your document.</h1>
+      <p>Index text, ask a question, and inspect the evidence behind every answer.</p>
+    </div>
+    <p id="connection" class="connection" role="status">Checking service configuration…</p>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="document-heading">
+        <div class="panel-head"><h2 id="document-heading">Document</h2><button id="sample" class="quiet" type="button">Load sample</button></div>
+        <form id="index-form">
+          <label for="title">Title</label>
+          <input id="title" maxlength="120" placeholder="Untitled document">
+          <label for="document">Source text</label>
+          <textarea id="document" rows="12" maxlength="56000" required placeholder="Paste the text you want to ask about."></textarea>
+          <div class="form-actions"><button id="index" type="submit" disabled>Index document</button><button id="clear" class="quiet" type="button" disabled>Remove index</button></div>
+          <p id="index-status" class="status" role="status"></p>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="query-heading">
+        <div class="panel-head"><h2 id="query-heading">Question</h2></div>
+        <form id="question-form">
+          <label for="question">Ask about the indexed text</label>
+          <div class="query-row"><input id="question" required maxlength="600" placeholder="What does the document say about…?"><button id="ask" type="submit" disabled>Ask</button></div>
+        </form>
+        <div class="response">
+          <h3>Answer</h3>
+          <div id="answer" aria-live="polite"><p class="muted">Index a document to get started.</p></div>
+          <p id="query-stats" class="status"></p>
+          <div id="sources" hidden><h3>Cited sources</h3><div id="source-list"></div></div>
+          <div id="trace" hidden>
+            <details open><summary>Retrieved passages <span id="retrieved-count"></span></summary><ol id="retrieved"></ol></details>
+            <details open><summary>Reranked passages <span id="reranked-count"></span></summary><ol id="reranked"></ol></details>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

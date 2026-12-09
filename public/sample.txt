@@ -1,0 +1,17 @@
+# Membership and borrowing
+Orchard Library members may borrow up to six standard books at a time. The standard loan period is 21 days. Books may be renewed once if another member has not placed a hold.
+
+# Opening hours
+The library opens at 9:00 a.m. on weekdays and at 10:00 a.m. on Saturdays. It closes at 6:00 p.m. on weekdays and 2:00 p.m. on Saturdays. It is closed on Sundays.
+
+# Study rooms
+Members can reserve a study room for up to two hours per day. A booking expires if the group is more than 15 minutes late. Library staff can help with accessible room requests.
+
+# Equipment loans
+Library headphones may be checked out at the service desk for two hours and used inside the building. Members must return headphones to the same desk.
+
+# Events and classes
+The monthly beginner coding workshop takes place on the second Saturday of each month. Registration opens seven days before the workshop at the service desk.
+
+# Returns
+Standard books can be returned in the outside drop box after hours. Equipment must be returned in person during opening hours.

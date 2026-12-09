@@ -1,0 +1,1 @@
+{"name":"sourcebench-mini-rag","private":true,"type":"module","scripts":{"build":"node build.mjs","dev":"node --env-file-if-exists=.env dev.mjs","test":"node --test","eval":"node eval/run.mjs"},"engines":{"node":">=22"}}
