@@ -10,15 +10,33 @@ async function post(path, body) {
     body: JSON.stringify(body), signal: AbortSignal.timeout(70000)
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(`${path} returned ${response.status}. ${data.error}`);
+  if (!response.ok) {
+    throw Object.assign(new Error(`${path} returned ${response.status}. ${data.error}`), { status: response.status });
+  }
   return data;
+}
+
+async function ask(corpus, question) {
+  try {
+    return await post('/api/ask', { corpus, question });
+  } catch (error) {
+    if (error.status !== 502) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return post('/api/ask', { corpus, question });
+  }
 }
 
 const { corpus } = await post('/api/index', { text, title: 'Orchard Library handbook' });
 const rows = [];
 try {
   for (const item of gold) {
-    const result = await post('/api/ask', { corpus, question: item.question });
+    let result;
+    try {
+      result = await ask(corpus, item.question);
+    } catch (error) {
+      rows.push({ question: item.question, pass: false, error: error.message });
+      continue;
+    }
     const retrieved = new Set(result.retrieved.map((p) => p.section));
     const citations = new Set(result.sources.map((p) => p.section));
     const retrievalRecall = item.sections.length
