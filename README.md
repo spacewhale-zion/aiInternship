@@ -2,7 +2,8 @@
 
 A Mini RAG assessment app for indexing pasted text, querying it, and showing the evidence behind each answer.
 
-- Live app: https://sourcebench-mini-rag.balmygoby131072.chatgpt.site
+- Live app: https://aiinternship-ez8n.onrender.com/
+- Render deployment: https://aiinternship-ez8n.onrender.com
 - Candidate: Aryan Raj
 - Resume:https://drive.google.com/file/d/1z4z3okYuc9k3TEnuiGuAacLVjPhozGca/view?usp=drive_link
 
