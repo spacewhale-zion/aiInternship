@@ -1,5 +1,4 @@
 const get = (id) => document.getElementById(id);
-let configured = false;
 let corpus = null;
 let indexed = null;
 let busy = false;
@@ -19,9 +18,10 @@ function message(id, text, error = false) {
 
 function refresh() {
   const edited = indexed && (indexed.title !== get('title').value || indexed.text !== get('document').value);
-  get('index').disabled = !configured || busy || !get('document').value.trim() || Boolean(indexed && !edited);
+  get('index').disabled = busy || !get('document').value.trim() || Boolean(indexed && !edited);
   get('clear').disabled = !corpus || busy;
-  get('ask').disabled = !configured || !corpus || Boolean(edited) || busy || !get('question').value.trim();
+  get('ask').disabled = !corpus || Boolean(edited) || busy || !get('question').value.trim();
+  get('run-demo').disabled = busy;
   get('sample').disabled = busy;
   get('document').readOnly = busy;
   get('title').readOnly = busy;
@@ -93,6 +93,65 @@ function render(result) {
   message('query-stats', [stats(result), ...stages].join(' · '));
 }
 
+async function loadSample() {
+  const response = await fetch('/sample.txt');
+  if (!response.ok) throw new Error('Sample could not be loaded.');
+  get('document').value = await response.text();
+  get('title').value = 'Orchard Library handbook';
+  get('question').value = 'How many books can a member borrow at once?';
+}
+
+async function indexDocument() {
+  const title = get('title').value;
+  const text = get('document').value;
+  message('index-status', 'Embedding and saving chunks…');
+  const data = await api('/api/index', { title, text, corpus });
+  corpus = data.corpus;
+  indexed = { title, text, count: data.count };
+  message('index-status', `${data.count} chunks indexed · ${stats(data)}${data.cleanupWarning ? ' · Previous index cleanup failed.' : ''}`);
+  clearAnswer('Ask a question about the indexed document.');
+}
+
+async function askQuestion() {
+  clearAnswer('Retrieving, reranking, and checking the evidence…');
+  try {
+    render(await api('/api/ask', { corpus, question: get('question').value }));
+  } catch (error) {
+    clearAnswer(error.message);
+    get('answer').firstChild.dataset.error = 'true';
+    throw error;
+  }
+}
+
+get('run-demo').addEventListener('click', async () => {
+  if (busy) return;
+  busy = true;
+  refresh();
+  let stage = 'Loading sample';
+  try {
+    message('connection', stage + '…');
+    await loadSample();
+    stage = 'Indexing sample';
+    message('connection', stage + '…');
+    if (!indexed || indexed.title !== get('title').value || indexed.text !== get('document').value) {
+      await indexDocument();
+    } else {
+      message('index-status', `${indexed.count} chunks indexed.`);
+    }
+    stage = 'Asking sample question';
+    message('connection', stage + '…');
+    await askQuestion();
+    message('connection', 'Demo complete. See the answer and cited sources below.');
+  } catch (error) {
+    const failure = `${stage} failed. ${error.message}`;
+    if (stage === 'Indexing sample') message('index-status', error.message, true);
+    message('connection', failure, true);
+  } finally {
+    busy = false;
+    refresh();
+  }
+});
+
 for (const field of ['title', 'document', 'question']) {
   get(field).addEventListener('input', () => {
     const edited = refresh();
@@ -106,11 +165,7 @@ get('sample').addEventListener('click', async () => {
   busy = true;
   refresh();
   try {
-    const response = await fetch('/sample.txt');
-    if (!response.ok) throw new Error('Sample could not be loaded.');
-    get('document').value = await response.text();
-    get('title').value = 'Orchard Library handbook';
-    get('question').value = 'How many books can a member borrow at once?';
+    await loadSample();
     message('index-status', 'Sample loaded. Select Index document to continue.');
   } catch (error) {
     message('index-status', error.message, true);
@@ -125,15 +180,8 @@ get('index-form').addEventListener('submit', async (event) => {
   if (get('index').disabled) return;
   busy = true;
   refresh();
-  const title = get('title').value;
-  const text = get('document').value;
-  message('index-status', 'Embedding and saving chunks…');
   try {
-    const data = await api('/api/index', { title, text, corpus });
-    corpus = data.corpus;
-    indexed = { title, text, count: data.count };
-    message('index-status', `${data.count} chunks indexed · ${stats(data)}${data.cleanupWarning ? ' · Previous index cleanup failed.' : ''}`);
-    clearAnswer('Ask a question about the indexed document.');
+    await indexDocument();
     get('question').focus();
   } catch (error) {
     message('index-status', error.message, true);
@@ -148,12 +196,10 @@ get('question-form').addEventListener('submit', async (event) => {
   if (get('ask').disabled) return;
   busy = true;
   refresh();
-  clearAnswer('Retrieving, reranking, and checking the evidence…');
   try {
-    render(await api('/api/ask', { corpus, question: get('question').value }));
-  } catch (error) {
-    clearAnswer(error.message);
-    get('answer').firstChild.dataset.error = 'true';
+    await askQuestion();
+  } catch {
+    // The answer panel already displays the request error.
   } finally {
     busy = false;
     refresh();
@@ -177,11 +223,4 @@ get('clear').addEventListener('click', async () => {
   }
 });
 
-try {
-  const status = await api('/api/status');
-  configured = status.configured;
-  message('connection', configured ? 'Gemini and Qdrant configured' : 'Provider setup required to index documents and ask questions.', !configured);
-} catch {
-  message('connection', 'Could not check service configuration. Reload to retry.', true);
-}
 refresh();

@@ -4,6 +4,7 @@ import { Readable } from 'node:stream';
 const { default: worker } = await import('./dist/server/index.js');
 
 const port = Number(process.env.PORT || 3000);
+const host = process.env.HOST || (process.env.RENDER === 'true' ? '0.0.0.0' : '127.0.0.1');
 createServer(async (req, res) => {
   const init = { method: req.method, headers: req.headers };
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -18,4 +19,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(500).end('Request failed');
   }
-}).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}`));
+}).listen(port, host, () => console.log(`http://${host}:${port}`));
