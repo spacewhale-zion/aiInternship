@@ -20,8 +20,10 @@ async function ask(corpus, question) {
   try {
     return await post('/api/ask', { corpus, question });
   } catch (error) {
-    if (error.status !== 502) throw error;
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const delay = { 502: 1000, 503: 65000 }[error.status];
+    if (!delay) throw error;
+    console.error(`Retrying "${question}" in ${delay / 1000}s after HTTP ${error.status}.`);
+    await new Promise((resolve) => setTimeout(resolve, delay));
     return post('/api/ask', { corpus, question });
   }
 }
