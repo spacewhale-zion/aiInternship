@@ -52,12 +52,15 @@ The browser calls the Worker using same-origin JSON endpoints. API keys and the 
 | Payload | `corpus`, `source`, `title`, `section`, one-based `position`, `text` |
 | Upsert strategy | Batch embeddings, then one synchronous upsert of all chunks. Point IDs derive from corpus UUID and chunk position. Reindexing creates a new corpus, then removes the previous one after the new write succeeds. |
 | Retrieval | Up to 10 nearest neighbors filtered by the signed corpus ID |
-| Reranking | Gemini 3.5 Flash-Lite listwise relevance ranking. Irrelevant passages are discarded and the first four valid IDs are retained. |
-| Answer | Gemini 3.5 Flash-Lite returns structured claims and evidence IDs. The server renders citation markers and drops claims without valid IDs. Empty or insufficient evidence produces an explicit no-answer result. |
+| Reranking | Gemini listwise relevance ranking. Irrelevant passages are discarded and the first four valid IDs are retained. |
+| Answer | Gemini returns structured claims and evidence IDs. The server renders citation markers and drops claims without valid IDs. Empty or insufficient evidence produces an explicit no-answer result. |
+| Chat model | Hosted demo uses Gemini 3.1 Flash-Lite. Local development defaults to Gemini 3.5 Flash-Lite. Set `GEMINI_CHAT_MODEL` to override it. |
 
 ## Deploy
 
 The first ingest creates the Qdrant collection and its corpus filter index if needed. To provision it ahead of time, run `node --env-file=.env scripts/setup-index.mjs`. Run `npm run build` to produce a Cloudflare Worker deployment. Deploy `dist/server/index.js` with its generated `assets.js` module, and set `GEMINI_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`, and `SCOPE_SECRET` in the host's environment. Optional settings are in `.env.example`. A green service configuration message confirms the variables are present. A successful query is the runtime connectivity check.
+
+The hosted demo uses the Qdrant Cloud and Gemini free tiers. Its cost settings use zero per-token rates and it still reports estimated token counts. Gemini can return quota errors because the demo shares one project quota across visitors.
 
 ## Evaluation
 
@@ -66,7 +69,21 @@ npm test
 npm run eval -- http://127.0.0.1:3000
 ```
 
-The automated tests check the HTTP pipeline against provider fixtures. The live gold-set runner in `eval/run.mjs` indexes the bundled library handbook, asks the five questions in `eval/gold.json`, and deletes its index on completion. Four cases require a correct answer with the matching section cited. One requires abstention. It reports success rate, section recall for retrieval, and section precision for citations. Provider-backed gold-set results are pending credentials.
+To evaluate the public demo, pass its live URL in place of the local URL.
+
+The automated tests check the HTTP pipeline against provider fixtures. The live gold-set runner in `eval/run.mjs` indexes the bundled library handbook, asks the five questions in `eval/gold.json`, and deletes its index on completion. Four cases require a correct answer with the matching section cited. One requires abstention. It reports success rate, section recall for retrieval, and section precision for citations. The runner retries a temporary service failure once and waits 65 seconds before retrying a quota-limited case.
+
+### Live results
+
+On 9 December 2026, all five cases passed at least once across three live runs using Gemini 3.6 Flash and 3.1 Flash-Lite. The individual runs scored 3/5, 1/5, and 3/5. The incomplete cases encountered Gemini rate limits or timeouts. Each successful answerable case had 100% retrieval section recall and 100% citation section precision on its passing attempt.
+
+| Question | Verified result | Model used for this result |
+| --- | --- | --- |
+| How many books can a member borrow? | Six standard books, with a citation | Gemini 3.1 Flash-Lite |
+| What time does the library close on Saturdays? | 2:00 p.m., with a citation | Gemini 3.6 Flash |
+| How long can a member reserve a study room each day? | Up to two hours, with a citation | Gemini 3.6 Flash |
+| When does coding workshop registration open? | Seven days before the workshop, with a citation | Gemini 3.1 Flash-Lite |
+| How much does it cost to print a color page? | Abstained because the handbook does not say | Gemini 3.1 Flash-Lite |
 
 ## Remarks
 
