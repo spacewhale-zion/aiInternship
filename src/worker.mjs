@@ -64,30 +64,39 @@ export function chunkDocument(text, title) {
   return chunks;
 }
 
-async function provider(name, url, headers, method, body, allowMissing = false) {
+async function provider(name, url, headers, method, body, allowMissing = false, operation) {
   try {
-    const response = await fetch(url, {
+    const send = () => fetch(url, {
       method, headers: { ...headers, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(20000)
+      signal: AbortSignal.timeout(operation === 'generateContent' ? 30000 : 20000)
     });
+    let response = await send();
+    if (operation && response.status === 503) {
+      await response.body?.cancel();
+      await new Promise((resolve) => setTimeout(resolve, 750));
+      response = await send();
+    }
     if (allowMissing && response.status === 404) return null;
     if (!response.ok) {
-      console.warn(JSON.stringify({ provider: name, status: response.status }));
+      console.warn(JSON.stringify({ provider: name, operation, status: response.status }));
       throw new HttpError(response.status === 429 ? 503 : 502, response.status === 429
         ? `${name} is rate-limited. Try again shortly.`
+        : response.status === 503
+        ? `${name} is temporarily unavailable. Try again shortly.`
         : `${name} could not complete the request. Check the deployment configuration.`);
     }
     return await response.json();
   } catch (error) {
     if (error instanceof HttpError) throw error;
+    console.warn(JSON.stringify({ provider: name, operation, error: error.name }));
     throw new HttpError(502, `${name} did not respond successfully. Try again.`);
   }
 }
 
 function gemini(env, method, body) {
   return provider('Gemini', `https://generativelanguage.googleapis.com/v1beta/models/${method}`,
-    { 'x-goog-api-key': env.GEMINI_API_KEY }, 'POST', body);
+    { 'x-goog-api-key': env.GEMINI_API_KEY }, 'POST', body, false, method.split(':')[1]);
 }
 
 function qdrant(env, path, method, body, allowMissing) {
@@ -204,11 +213,14 @@ function deleteCorpus(env, corpus) {
 async function generate(env, system, data, schema, maxOutputTokens) {
   const model = configuration(env).model;
   const prompt = JSON.stringify(data);
+  const generationConfig = { maxOutputTokens, responseMimeType: 'application/json', responseSchema: schema };
+  if (model === 'gemini-3.5-flash-lite' || model === 'gemini-3.6-flash') {
+    generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+  }
   const result = await gemini(env, `${encodeURIComponent(model)}:generateContent`, {
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: { maxOutputTokens, responseMimeType: 'application/json',
-      responseSchema: schema }
+    generationConfig
   });
   const raw = result.candidates?.[0]?.content?.parts?.filter((part) => !part.thought).map((part) => part.text || '').join('');
   let value;
