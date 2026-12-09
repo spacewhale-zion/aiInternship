@@ -81,7 +81,7 @@ async function provider(name, url, headers, method, body, allowMissing = false, 
     if (!response.ok) {
       console.warn(JSON.stringify({ provider: name, operation, status: response.status }));
       throw new HttpError(response.status === 429 ? 503 : 502, response.status === 429
-        ? `${name} is rate-limited. Try again shortly.`
+        ? `${name} rate limit reached. Please wait a minute and try again.`
         : response.status === 503
         ? `${name} is temporarily unavailable. Try again shortly.`
         : `${name} could not complete the request. Check the deployment configuration.`);
