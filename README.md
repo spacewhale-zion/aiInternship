@@ -52,8 +52,8 @@ The browser calls the Worker using same-origin JSON endpoints. API keys and the 
 | Payload | `corpus`, `source`, `title`, `section`, one-based `position`, `text` |
 | Upsert strategy | Batch embeddings, then one synchronous upsert of all chunks. Point IDs derive from corpus UUID and chunk position. Reindexing creates a new corpus, then removes the previous one after the new write succeeds. |
 | Retrieval | Up to 10 nearest neighbors filtered by the signed corpus ID |
-| Reranking | Gemini listwise relevance ranking. Irrelevant passages are discarded and the first four valid IDs are retained. |
-| Answer | Gemini returns structured claims and evidence IDs. The server renders citation markers and drops claims without valid IDs. Empty or insufficient evidence produces an explicit no-answer result. |
+| Reranking | Gemini 3.5 Flash-Lite listwise relevance ranking. Irrelevant passages are discarded and the first four valid IDs are retained. |
+| Answer | Gemini 3.5 Flash-Lite returns structured claims and evidence IDs. The server renders citation markers and drops claims without valid IDs. Empty or insufficient evidence produces an explicit no-answer result. |
 
 ## Deploy
 
